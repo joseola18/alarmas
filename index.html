@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ranking Semanal Avanzado con Fechas - OLA TRADING</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  // Notificaciones
+  function solicitarPermiso() {
+    if ("Notification" in window) {
+      Notification.requestPermission().then(p => {
+        if(p==="granted") alert("✅ Notificaciones activadas.");
+      });
+    }
+  }
+
+  function enviarAlarma(par) {
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("📢 Alarma OLA TRADING", {
+        body: par + " alcanzó nivel establecido",
+        icon: "https://cdn-icons-png.flaticon.com/512/633/633816.png"
+      });
+    } else alert("Activa primero las notificaciones.");
+  }
+
+  // Historial semanal simulado
+  const historialSemana = {
+    lunes: [
+      { activo:"BTC/USD", porcentaje:90 },
+      { activo:"EUR/USD", porcentaje:80 },
+      { activo:"XAU/USD", porcentaje:75 },
+      { activo:"GBP/USD", porcentaje:70 },
+      { activo:"ETH/USD", porcentaje:65 }
+    ],
+    martes: [
+      { activo:"XAU/USD", porcentaje:95 },
+      { activo:"BTC/USD", porcentaje:85 },
+      { activo:"USD/JPY", porcentaje:80 },
+      { activo:"XAG/USD", porcentaje:70 },
+      { activo:"ETH/USD", porcentaje:65 }
+    ],
+    miercoles: [
+      { activo:"ETH/USD", porcentaje:90 },
+      { activo:"BTC/USD", porcentaje:85 },
+      { activo:"XAU/USD", porcentaje:80 },
+      { activo:"EUR/USD", porcentaje:75 },
+      { activo:"USD/CHF", porcentaje:65 }
+    ],
+    jueves: [
+      { activo:"EUR/USD", porcentaje:92 },
+      { activo:"BTC/USD", porcentaje:88 },
+      { activo:"XAU/USD", porcentaje:85 },
+      { activo:"GBP/USD", porcentaje:70 },
+      { activo:"ETH/USD", porcentaje:68 }
+    ],
+    viernes: [
+      { activo:"BTC/USD", porcentaje:95 },
+      { activo:"XAU/USD", porcentaje:90 },
+      { activo:"ETH/USD", porcentaje:80 },
+      { activo:"USD/JPY", porcentaje:75 },
+      { activo:"EUR/USD", porcentaje:70 }
+    ],
+    sabado: [
+      { activo:"Índice Vol 75", porcentaje:90 },
+      { activo:"Índice Boom 500", porcentaje:85 },
+      { activo:"Índice Crash 1000", porcentaje:80 }
+    ],
+    domingo: [
+      { activo:"Índice Vol 75", porcentaje:92 },
+      { activo:"Índice Boom 500", porcentaje:88 },
+      { activo:"Índice Crash 1000", porcentaje:80 }
+    ]
+  };
+
+  const diasSemana = ["domingo","lunes","martes","miercoles","jueves","viernes","sabado"];
+  let diaActual = new Date().getDay();
+
+  // Genera un objeto con fechas de toda la semana
+  function fechasSemana() {
+    const hoy = new Date();
+    const lunes = new Date(hoy);
+    lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7)); // lunes actual
+    const fechas = {};
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(lunes);
+      d.setDate(lunes.getDate() + i);
+      const opciones = { weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit'};
+      fechas[diasSemana[i]] = d.toLocaleDateString('es-ES', opciones);
+    }
+    return fechas;
+  }
+
+  const fechas = fechasSemana();
+
+  function generarRankingDia(dia) {
+    const activos = historialSemana[diasSemana[dia]];
+    const tbody = document.getElementById("tabla-body");
+    tbody.innerHTML = "";
+
+    document.getElementById("fecha-dia").textContent = fechas[diasSemana[dia]];
+
+    activos.forEach((item,i)=>{
+      const tr = document.createElement("tr");
+      tr.className = "text-center border-b border-gray-700";
+      let color = item.porcentaje >= 70 ? "bg-green-500" : item.porcentaje >= 40 ? "bg-yellow-500" : "bg-red-600";
+      tr.innerHTML = `
+        <td class="p-3 font-bold">${i+1}°</td>
+        <td class="p-3">${item.activo}</td>
+        <td class="p-3">
+          <div class="w-full bg-gray-700 rounded-full h-4 overflow-hidden">
+            <div class="${color} h-4 text-xs text-white text-center flex items-center justify-center"
+                 style="width:0%" id="bar-${i}">0%</div>
+          </div>
+        </td>
+        <td class="p-3">
+          <button onclick="enviarAlarma('${item.activo}')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">Activar</button>
+        </td>`;
+      tbody.appendChild(tr);
+
+      setTimeout(()=>{
+        const bar = document.getElementById(`bar-${i}`);
+        if(bar){
+          bar.style.transition = "width 1.5s";
+          bar.style.width = item.porcentaje + "%";
+          bar.textContent = item.porcentaje + "%";
+        }
+      },100);
+    });
+  }
+
+  function mostrarDiaAnterior() {
+    diaActual = (diaActual - 1 + 7) % 7;
+    generarRankingDia(diaActual);
+    document.getElementById("nombre-dia").textContent = diasSemana[diaActual].toUpperCase();
+  }
+
+  function mostrarDiaSiguiente() {
+    diaActual = (diaActual + 1) % 7;
+    generarRankingDia(diaActual);
+    document.getElementById("nombre-dia").textContent = diasSemana[diaActual].toUpperCase();
+  }
+
+  window.onload = () => {
+    document.getElementById("nombre-dia").textContent = diasSemana[diaActual].toUpperCase();
+    generarRankingDia(diaActual);
+  }
+</script>
+</head>
+<body class="bg-gray-900 text-gray-200 font-sans">
+
+<header class="bg-gray-950 text-white p-6 text-center shadow-lg">
+  <h1 class="text-3xl font-bold">📊 Ranking Semanal Avanzado - OLA TRADING</h1>
+  <p class="text-gray-400">Ranking diario de alarmas con fechas de la semana</p>
+</header>
+
+<div class="flex justify-center my-6 gap-4 flex-wrap">
+  <button onclick="solicitarPermiso()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-xl shadow-lg">
+    🔔 Activar Notificaciones
+  </button>
+  <button onclick="mostrarDiaAnterior()" class="bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg">◀ Día Anterior</button>
+  <span class="px-4 py-2 font-bold text-lg">
+    <span id="nombre-dia"></span> - <span id="fecha-dia"></span>
+  </span>
+  <button onclick="mostrarDiaSiguiente()" class="bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg">Día Siguiente ▶</button>
+</div>
+
+<div class="max-w-6xl mx-auto bg-gray-800 rounded-2xl shadow-2xl p-6">
+  <h2 class="text-2xl font-semibold mb-6 text-center text-white">Ranking de Alarmas</h2>
+  <table class="w-full border-collapse">
+    <thead>
+      <tr class="bg-blue-800 text-white">
+        <th class="p-3">#</th>
+        <th class="p-3">Activo</th>
+        <th class="p-3">Nivel de Demanda</th>
+        <th class="p-3">Acción</th>
+      </tr>
+    </thead>
+    <tbody id="tabla-body" class="divide-y divide-gray-700"></tbody>
+  </table>
+</div>
+
+<footer class="bg-gray-950 text-gray-400 text-center p-4 mt-8">
+  <p>© 2025 OLA TRADING - Alarmas de Mercado</p>
+</footer>
+
+</body>
+</html>
